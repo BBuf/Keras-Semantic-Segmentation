@@ -42,7 +42,9 @@ class ParallelModelCheckpoint(ModelCheckpoint):
                  save_best_only=True, save_weights_only=True,
                  mode='max'):
         self.single_model = model
-        super(ParallelModelCheckpoint,self).__init__(filepath, monitor, save_best_only, save_weights_only, mode)
+        super(ParallelModelCheckpoint, self).__init__(
+            filepath=filepath, monitor=monitor, save_best_only=save_best_only,
+            save_weights_only=save_weights_only, mode=mode)
 
     def set_model(self, model):
         super(ParallelModelCheckpoint,self).set_model(self.single_model)

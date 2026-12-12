@@ -1,0 +1,10 @@
+# Historical CPU smoke test only. Use a disposable Python 3.7 x86-64 Linux container.
+tensorflow==1.13.1
+Keras==2.2.4
+Keras-Applications==1.0.8
+Keras-Preprocessing==1.1.2
+numpy==1.19.5
+scipy==1.7.3
+h5py==2.10.0
+protobuf==3.20.3
+opencv-python-headless==4.5.5.64
