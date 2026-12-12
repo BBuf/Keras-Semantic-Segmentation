@@ -1,0 +1,29 @@
+name: Training entry points
+on:
+  pull_request:
+  push:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  device-options:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -v
+  legacy-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run both trainers in the historical Python environment
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -w /src python:3.7.17-bullseye \
+            sh -ec 'python -m pip install -r tests/legacy-cpu.txt && python tests/legacy_cpu.py'

@@ -4,7 +4,7 @@ import glob
 import os
 import keras
 import tensorflow as tf
-from keras.utils import multi_gpu_model
+from utils.training_devices import add_device_options, training_model
 from keras.callbacks import (CSVLogger, EarlyStopping, ModelCheckpoint,
                              ReduceLROnPlateau)
 import keras as K
@@ -43,8 +43,7 @@ parser.add_argument("--train_save_path", type=str, default="weights/")
 parser.add_argument("--resume", type=str, default="")
 parser.add_argument("--optimizer_name", type=str, default="sgd")
 parser.add_argument("--image_init", type=str, default="divide")
-parser.add_argument("--multi_gpus", type=bool, default=False)
-parser.add_argument("--gpu_count", type=int, default=1)
+add_device_options(parser)
 parser.add_argument("--loss", type=str, default='ce')
 
 
@@ -67,8 +66,6 @@ log_file_path = 'weights/' + args.exp_name + '/%s/log.csv' % args.model_name
 model_name = args.model_name
 optimizer_name = args.optimizer_name
 image_init = args.image_init
-multi_gpus = args.multi_gpus
-gpu_count = args.gpu_count
 
 # 数据存储位置
 data_root = os.path.join("data", args.dataset_name)
@@ -95,11 +92,7 @@ model = build_model(model_name,
 
 print(get_flops(model))
 
-parallel_model = multi_gpu_model(model, gpus=gpu_count)
-
-# 需要保证脚本开头指定的gpu个数和现在要使用的gpu数量相等
-# if multi_gpus == True:
-#     model = multi_gpu_model(model, gpus=2)
+parallel_model = training_model(model, args)
 
 # 统计一下训练集/验证集样本数，确定每一个epoch需要训练的iter
 images = glob.glob(os.path.join(train_images, "*.jpg")) + \
@@ -141,13 +134,6 @@ model_checkpoint = ParallelModelCheckpoint(model, filepath=model_names,
                                    save_weights_only=True,
                                    mode='max')
 
-# if multi_gpus == True:
-#     model_checkpoint = ParallelModelCheckpoint(model, filepath=model_names,
-#                                    monitor='val_iou_score',
-#                                    save_best_only=True,
-#                                    save_weights_only=True,
-#                                    mode='max')
-
 call_backs = [model_checkpoint, csv_logger, early_stop, reduce_lr, tb_cb]
 
 loss_func  = LOSS_FACTORY[args.loss]
@@ -158,7 +144,7 @@ parallel_model.compile(loss=loss_func,
               metrics=['accuracy', 'iou_score', 'dice_score', 'f1_score', 'f2_score'])
 
 if len(load_weights) > 0:
-    parallel_model.load_weights(load_weights)
+    model.load_weights(load_weights)
 print("Model output shape : ", model.output_shape)
 
 model.summary() 
